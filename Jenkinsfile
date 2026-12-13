@@ -22,10 +22,22 @@ pipeline {
             }
         }
 
+    stage('Install dependencies') {
+    steps {
+        powershell '''
+            python -m venv .venv
+            & .venv\\Scripts\\Activate.ps1
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+        '''
+        }
+    }
+
         stage('Run tests') {
             steps {
                 // Запуск тестов Playwright
-                bat '''
+                powershell '''
+                    & .venv\\Scripts\\Activate.ps1
                     python -m pytest --tracing=retain-on-failure
                 '''
             }
