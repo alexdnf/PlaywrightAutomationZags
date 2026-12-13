@@ -2,56 +2,63 @@ pipeline {
     agent any
 
     options {
-        // Таймаут на всю сборку — аналог timeout-minutes: 30 из GitHub Actions
         timeout(time: 30, unit: 'MINUTES')
-        // Хранить только последние 10 сборок, чтобы не забивать диск
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
     triggers {
-        // Проверять изменения в репозитории каждые 5 минут (аналог on: push, но через опрос)
-        // Если не нужно — просто удалите или закомментируйте этот блок
-        pollSCM('H/5 * * * *')
+        // Опрос локального репозитория каждую минуту (можно изменить)
+        pollSCM('* * * * *')
+    }
+
+    environment {
+        // ВАЖНО: Укажите здесь точный путь к вашему python.exe
+        // Узнать его можно, выполнив в CMD от вашего пользователя: where python
+        PYTHON_EXE = 'C:\\Users\\ВашеИмя\\AppData\\Local\\Programs\\Python\\Python315\\python.exe'
+        // Путь к PowerShell (стандартный для Windows)
+        PS_EXE = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                // Аналог actions/checkout@v4 — клонирует ваш репозиторий
                 checkout scm
             }
         }
 
-    stage('Install dependencies') {
-    steps {
-        powershell '''
-            python -m venv .venv
-            & .venv\\Scripts\\Activate.ps1
-            python -m pip install --upgrade pip
-            pip install -r requirements.txt
-        '''
+        stage('Install dependencies') {
+            steps {
+                powershell(
+                    script: '''
+                        Write-Host "Using Python: $env:PYTHON_EXE"
+                        & $env:PYTHON_EXE -m venv .venv
+                        & .venv\\Scripts\\Activate.ps1
+                        & $env:PYTHON_EXE -m pip install --upgrade pip
+                        & $env:PYTHON_EXE -m pip install -r requirements.txt
+                    ''',
+                    executable: "${env.PS_EXE}"
+                )
+            }
         }
-    }
 
         stage('Run tests') {
             steps {
-                // Запуск тестов Playwright
-                powershell '''
-                    & .venv\\Scripts\\Activate.ps1
-                    python -m pytest --tracing=retain-on-failure
-                '''
+                powershell(
+                    script: '''
+                        & .venv\\Scripts\\Activate.ps1
+                        & $env:PYTHON_EXE -m pytest --tracing=retain-on-failure
+                    ''',
+                    executable: "${env.PS_EXE}"
+                )
             }
         }
     }
 
     post {
         failure {
-            // Аналог actions/upload-artifact@v4 с if: failure()
-            // Сохраняем трейсы и скриншоты при падении тестов
             archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
         }
         always {
-            // Дополнительно сохраняем результаты всегда (удобно для отладки локально)
             archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
         }
     }
