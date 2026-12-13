@@ -98,6 +98,7 @@ class UserChoicePage:
     def chose_marriage(self):
         self.choose_marriage_button.click()
         return CitizenForm(self.page)
+
     def choose_birth(self):
         self.choose_birth_button.click()
         return self
@@ -124,7 +125,9 @@ class CitizenForm:
         self.citizen_sex = page.get_by_label("Пол *", exact=True)
         self.citizen_address = page.get_by_label("Адрес прописки *", exact=True)
 
-        self.subtitle = page.locator("span").get_by_text("Вы выбрали услугу: Регистрация брака", exact=True)
+        self.subtitle_marriage = page.locator("span").get_by_text("Вы выбрали услугу: Регистрация брака", exact=True)
+        self.subtitle_birth = page.get_by_text("Вы выбрали услугу: Pегистрация рождения")
+        self.subtitle_death = page.locator("span").get_by_text("Вы выбрали услугу: Регистрация смерти", exact=True)
         self.return_button = page.get_by_role("button", name="Назад", exact=True)
         self.close_button = page.get_by_role("button", name="Закрыть", exact=True)
         self.accept_button = page.get_by_role("button", name="Далее", exact=True)
@@ -192,7 +195,7 @@ class ServiceMarriageFormPage:
         self.marriage_form_end_btn.click()
         return self
 
-class FinalMarriagePage:
+class FinalPage:
     def __init__(self, page: Page):
         self.page = page
 
@@ -210,6 +213,34 @@ class FinalMarriagePage:
     def to_close_marriage_form(self):
         self.close_button_marriage.click()
         return MainPage(self.page)
+
+class ServiceBirthFormPage:
+    def __init__(self, page: Page):
+        self.page = page
+
+        self.place_of_birth = page.get_by_label("Место рождения *", exact=True)
+        self.mother_name = page.get_by_label("Мать", exact=True)
+        self.father_name = page.get_by_label("Отец", exact=True)
+        self.grandma_name = page.get_by_label("Бабушка", exact=True)
+        self.grandpa_name = page.get_by_label("Дедушка", exact=True)
+
+        self.birth_form_close_btn = page.get_by_role("button", name="Закрыть", exact=True)
+        self.birth_form_return_btn = page.get_by_role("button", name="Назад", exact=True)
+        self.birth_form_end_btn = page.get_by_role("button", name="Завершить", exact=True)
+
+    def birth_form_fill(self, place_of_birth: str, father_name: str, mother_name: str, grandpa_name: str, grandma_name: str):
+        self.place_of_birth.fill(place_of_birth)
+        self.mother_name.fill(mother_name)
+        self.father_name.fill(father_name)
+        self.grandma_name.fill(grandma_name)
+        self.grandpa_name.fill(grandpa_name)
+        return self
+
+    def to_crate_new_birth_request(self):
+        self.birth_form_end_btn.click()
+        return self
+
+
 
 
 

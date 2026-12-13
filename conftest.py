@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 @pytest.fixture
 def page():
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=False)
         context = browser.new_context(
             http_credentials={
                 "username": "user",
@@ -61,4 +61,14 @@ def marriage_form_data(fake):
         "marriage_spouse_middle_name": fake.middle_name(),
         "marriage_spouse_birthday": fake.date_of_birth(minimum_age=18, maximum_age=100).strftime("%d/%m/%Y"),
         "marriage_spouse_passport": fake.numerify("######")
+    }
+
+@pytest.fixture
+def birth_form_data(fake):
+    return {
+        "place_of_birth": fake.address(),
+        "mother_name": fake.first_name_female() + " " + fake.last_name_female(),
+        "father_name": fake.first_name_male() + " " + fake.last_name_male(),
+        "grandma_name": fake.first_name_female() + " " + fake.last_name_female(),
+        "grandpa_name": fake.first_name_male() + " " + fake.last_name_male(),
     }
