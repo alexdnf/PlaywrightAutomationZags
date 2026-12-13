@@ -26,7 +26,7 @@ pipeline {
             steps {
                 // Запуск тестов Playwright
                 bat '''
-                    pytest --tracing=retain-on-failure
+                    python -m pytest --tracing=retain-on-failure
                 '''
             }
         }
