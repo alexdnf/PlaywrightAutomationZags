@@ -26,9 +26,9 @@ pipeline {
             steps {
                 // Создаём виртуальное окружение и ставим зависимости
                 // (если хотите использовать глобальный Python, удалите строки с venv)
-                sh '''
+                bat '''
                     python3 -m venv .venv
-                    . .venv/bin/activate
+                    . .venv/bin/activate.bat
                     python -m pip install --upgrade pip
                     pip install -r requirements.txt
                 '''
@@ -38,8 +38,8 @@ pipeline {
         stage('Run tests') {
             steps {
                 // Запуск тестов Playwright
-                sh '''
-                    . .venv/bin/activate
+                bat '''
+                    . .venv/bin/activate.bat
                     pytest --tracing=retain-on-failure
                 '''
             }
