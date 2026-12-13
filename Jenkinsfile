@@ -7,15 +7,13 @@ pipeline {
     }
 
     triggers {
-        // Опрос локального репозитория каждую минуту (можно изменить)
         pollSCM('* * * * *')
     }
 
     environment {
-        // ВАЖНО: Укажите здесь точный путь к вашему python.exe
-        // Узнать его можно, выполнив в CMD от вашего пользователя: where python
-        PYTHON_EXE = 'C:\\Users\\ВашеИмя\\AppData\\Local\\Programs\\Python\\Python315\\python.exe'
-        // Путь к PowerShell (стандартный для Windows)
+        // ВАЖНО: Укажите точный путь к вашему python.exe (узнать: where python)
+        PYTHON_EXE = 'C:\\Users\\ВашеИмя\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
+        // Полный путь к PowerShell (стандартный для Windows)
         PS_EXE = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'
     }
 
@@ -28,28 +26,20 @@ pipeline {
 
         stage('Install dependencies') {
             steps {
-                powershell(
-                    script: '''
-                        Write-Host "Using Python: $env:PYTHON_EXE"
-                        & $env:PYTHON_EXE -m venv .venv
-                        & .venv\\Scripts\\Activate.ps1
-                        & $env:PYTHON_EXE -m pip install --upgrade pip
-                        & $env:PYTHON_EXE -m pip install -r requirements.txt
-                    ''',
-                    executable: "${env.PS_EXE}"
-                )
+                // Вызываем PowerShell через bat, передавая полный путь
+                bat """
+                    "${PS_EXE}" -NoProfile -ExecutionPolicy Bypass -Command ^
+                    "& { Write-Host 'Using Python: ${PYTHON_EXE}'; & '${PYTHON_EXE}' -m venv .venv; & '.venv\\Scripts\\Activate.ps1'; & '${PYTHON_EXE}' -m pip install --upgrade pip; & '${PYTHON_EXE}' -m pip install -r requirements.txt }"
+                """
             }
         }
 
         stage('Run tests') {
             steps {
-                powershell(
-                    script: '''
-                        & .venv\\Scripts\\Activate.ps1
-                        & $env:PYTHON_EXE -m pytest --tracing=retain-on-failure
-                    ''',
-                    executable: "${env.PS_EXE}"
-                )
+                bat """
+                    "${PS_EXE}" -NoProfile -ExecutionPolicy Bypass -Command ^
+                    "& { & '.venv\\Scripts\\Activate.ps1'; & '${PYTHON_EXE}' -m pytest --tracing=retain-on-failure }"
+                """
             }
         }
     }
