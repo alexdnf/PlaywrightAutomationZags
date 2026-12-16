@@ -1,3 +1,5 @@
+import logging
+import sys
 from datetime import date
 
 import pytest
@@ -9,7 +11,7 @@ from playwright.sync_api import sync_playwright
 @pytest.fixture
 def page():
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
         context = browser.new_context(
             http_credentials={
                 "username": "user",
@@ -66,9 +68,41 @@ def marriage_form_data(fake):
 @pytest.fixture
 def birth_form_data(fake):
     return {
-        "place_of_birth": fake.address(),
+        "place_of_birth": fake.street_address(),
         "mother_name": fake.first_name_female() + " " + fake.last_name_female(),
         "father_name": fake.first_name_male() + " " + fake.last_name_male(),
         "grandma_name": fake.first_name_female() + " " + fake.last_name_female(),
         "grandpa_name": fake.first_name_male() + " " + fake.last_name_male(),
     }
+
+@pytest.fixture
+def death_form_data(fake):
+    return {
+        "death_date": date.today().strftime("%d/%m/%Y"),
+        "death_place": fake.address()
+    }
+
+class DefaultTestFilter(logging.Filter):
+    def filter(self, record):
+        if not hasattr(record, "test"):
+            record.test = "-"
+        return True
+
+
+def pytest_configure(config):
+    fmt = "%(asctime)s [%(levelname)s] [%(test)s] %(name)s: %(message)s"
+
+    stream_handler = logging.StreamHandler(sys.stdout)
+    stream_handler.addFilter(DefaultTestFilter())
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format=fmt,
+        handlers=[stream_handler],
+    )
+
+
+@pytest.fixture(autouse=True)
+def test_logger(request):
+    logger = logging.getLogger(request.node.module.__name__)
+    return logging.LoggerAdapter(logger, {"test": request.node.name})
